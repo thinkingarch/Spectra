@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPECTRA - Narrative Intelligence</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter & Roboto Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+
+    <style>
+        /* Custom styles for SPECTRA */
+        :root {
+            --background: #111111;
+            --sidebar: #000000;
+            --card: #1A1A1A;
+            --border: #333333;
+            --text-primary: #E0E0E0;
+            --text-secondary: #A0A0A0;
+            --accent: #FFB800; /* Signal Amber */
+            --accent-glow: rgba(255, 184, 0, 0.4);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background);
+            color: var(--text-primary);
+        }
+        .sidebar {
+            background-color: var(--sidebar);
+            border-right: 1px solid var(--border);
+        }
+        .main-content {
+            background-color: var(--background);
+        }
+        .card {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3), 0 0 25px var(--accent-glow);
+            border-color: var(--accent);
+        }
+        .nav-link.active {
+            background-color: var(--card);
+            border-right: 3px solid var(--accent);
+            color: white;
+        }
+        .btn-primary {
+            background-color: var(--accent);
+            color: #000;
+            font-weight: bold;
+        }
+        .btn-primary:hover {
+            background-color: #FFD04D;
+        }
+        #spectrum-canvas {
+            cursor: crosshair;
+        }
+        .tooltip {
+            position: absolute;
+            display: none;
+            background-color: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            pointer-events: none;
+            border: 1px solid var(--accent);
+            box-shadow: 0 0 15px var(--accent-glow);
+            font-family: 'Roboto Mono', monospace;
+        }
+        .logo-font {
+            font-family: 'Roboto Mono', monospace;
+            letter-spacing: 1px;
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        /* Custom slider styles */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: var(--border);
+            border-radius: 5px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -6px;
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar w-16 md:w-64 flex-shrink-0 transition-all duration-300 ease-in-out">
+        <div class="p-4 flex flex-col h-full">
+            <div class="flex items-center justify-center md:justify-start mb-10">
+                <svg class="w-8 h-8 text-amber-400" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2.5L3 7.5V17.5L12 22.5L21 17.5V7.5L12 2.5Z" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M17.5 10L12 12.5L6.5 10" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M12 12.5V22.5" stroke="currentColor" stroke-width="1.5"/>
+                </svg>
+                <h1 class="text-xl font-bold ml-3 hidden md:block logo-font">SPECTRA</h1>
+            </div>
+            <nav class="flex flex-col space-y-2">
+                <a href="#dashboard" class="nav-link active flex items-center p-3 rounded-lg">
+                    <i class="fas fa-chart-pie w-6 text-center"></i>
+                    <span class="ml-4 hidden md:block">Dashboard</span>
+                </a>
+                <a href="#explorer" class="nav-link flex items-center p-3 rounded-lg hover:bg-gray-800">
+                    <i class="fas fa-search-plus w-6 text-center"></i>
+                    <span class="ml-4 hidden md:block">Explorer</span>
+                </a>
+                <a href="#backtester" class="nav-link flex items-center p-3 rounded-lg hover:bg-gray-800">
+                    <i class="fas fa-cogs w-6 text-center"></i>
+                    <span class="ml-4 hidden md:block">Backtester</span>
+                </a>
+                <a href="#alerts" class="nav-link flex items-center p-3 rounded-lg hover:bg-gray-800">
+                    <i class="fas fa-bell w-6 text-center"></i>
+                    <span class="ml-4 hidden md:block">Alerts</span>
+                </a>
+            </nav>
+            <div class="mt-auto flex items-center p-3 rounded-lg hover:bg-gray-800 cursor-pointer">
+                <i class="fas fa-sign-out-alt w-6 text-center"></i>
+                <span class="ml-4 hidden md:block">Logout</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content flex-1 overflow-y-auto">
+        
+        <!-- Dashboard Page -->
+        <div id="dashboard" class="page active p-4 md:p-8">
+            <header class="mb-6">
+                <h2 class="text-3xl font-bold text-white logo-font">Dashboard</h2>
+                <p class="text-gray-400 font-mono text-sm">// NARRATIVE OVERVIEW // EYES ONLY</p>
+            </header>
+
+            <div class="card p-4 md:p-6 rounded-xl mb-8">
+                <div class="flex flex-wrap justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold text-white">Narrative Spectrum</h3>
+                    <div class="flex items-center space-x-4 mt-2 md:mt-0 w-full md:w-auto">
+                        <input id="zoom-slider" type="range" min="0" max="100" value="25" class="w-full md:w-48">
+                        <span id="zoom-label" class="font-mono text-sm text-amber-400 w-24 text-right">3 Months</span>
+                    </div>
+                </div>
+                <div class="relative h-64 md:h-96 w-full bg-black rounded-lg overflow-hidden">
+                    <canvas id="spectrum-canvas"></canvas>
+                    <div id="tooltip" class="tooltip"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="card p-6 rounded-xl lg:col-span-2">
+                    <h3 class="text-lg font-semibold text-white mb-4">Market Movers</h3>
+                    <div id="market-movers-container" class="space-y-4"></div>
+                </div>
+                <div class="card p-6 rounded-xl">
+                    <h3 class="text-lg font-semibold text-white mb-4">Emerging Signals</h3>
+                    <div id="emerging-signals-container" class="space-y-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Explorer Page -->
+        <div id="explorer" class="page p-4 md:p-8">
+             <header class="mb-6">
+                <h2 class="text-3xl font-bold text-white logo-font">Explorer</h2>
+                <p class="text-gray-400 font-mono text-sm">// DEEP DIVE ANALYSIS</p>
+            </header>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-1">
+                    <div class="card p-4 rounded-xl">
+                        <h3 class="text-lg font-semibold text-white mb-4">Select Narrative</h3>
+                        <ul id="narrative-list" class="space-y-2 max-h-96 overflow-y-auto"></ul>
+                    </div>
+                </div>
+                <div class="lg:col-span-2">
+                    <div class="card p-6 rounded-xl">
+                        <h3 id="explorer-title" class="text-2xl font-bold text-white mb-4">Select a narrative to analyze</h3>
+                        <div id="explorer-content" class="hidden">
+                            <div class="mb-6">
+                                <h4 class="font-semibold mb-2">Signal Strength Over Time</h4>
+                                <div class="h-48 bg-black rounded-lg"><canvas id="signal-chart"></canvas></div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <h4 class="font-semibold mb-2">Key Drivers</h4>
+                                    <ul id="key-drivers" class="text-sm space-y-2 text-gray-300"></ul>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold mb-2">Related Entities</h4>
+                                    <div id="related-entities" class="flex flex-wrap gap-2"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Backtester Page -->
+        <div id="backtester" class="page p-4 md:p-8">
+            <header class="mb-6">
+                <h2 class="text-3xl font-bold text-white logo-font">Backtester</h2>
+                <p class="text-gray-400 font-mono text-sm">// STRATEGY SIMULATION</p>
+            </header>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="card p-6 rounded-xl">
+                    <h3 class="text-lg font-semibold text-white mb-4">Construct Strategy</h3>
+                    <div class="space-y-4">
+                         <div>
+                            <label class="text-sm font-medium">Target Narrative</label>
+                            <select class="w-full bg-gray-800 border border-gray-700 rounded-md p-2 mt-1"></select>
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium">Entry Signal</label>
+                            <select class="w-full bg-gray-800 border border-gray-700 rounded-md p-2 mt-1">
+                                <option>Signal Strength > 75</option>
+                                <option>Sentiment turns Positive</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium">Exit Signal</label>
+                            <select class="w-full bg-gray-800 border border-gray-700 rounded-md p-2 mt-1">
+                                <option>Signal Strength < 40</option>
+                                <option>Sentiment turns Negative</option>
+                            </select>
+                        </div>
+                        <button class="w-full btn-primary py-2 px-4 rounded-md">Run Backtest</button>
+                    </div>
+                </div>
+                <div class="card p-6 rounded-xl">
+                    <h3 class="text-lg font-semibold text-white mb-4">Simulation Results</h3>
+                    <div class="text-center text-gray-400 py-16">
+                        <p>Results will be displayed here...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alerts Page -->
+        <div id="alerts" class="page p-4 md:p-8">
+            <header class="mb-6">
+                <h2 class="text-3xl font-bold text-white logo-font">Alerts</h2>
+                <p class="text-gray-400 font-mono text-sm">// SIGNAL MONITORING</p>
+            </header>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="card p-6 rounded-xl">
+                    <h3 class="text-lg font-semibold text-white mb-4">Create New Alert</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="alert-narrative" class="text-sm font-medium">Narrative</label>
+                            <select id="alert-narrative" class="w-full bg-gray-800 border border-gray-700 rounded-md p-2 mt-1"></select>
+                        </div>
+                        <div>
+                            <label for="alert-condition" class="text-sm font-medium">Condition</label>
+                            <select id="alert-condition" class="w-full bg-gray-800 border border-gray-700 rounded-md p-2 mt-1">
+                                <option value="above">Signal Strength rises above</option>
+                                <option value="below">Signal Strength falls below</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="alert-value" class="text-sm font-medium">Value</label>
+                            <input id="alert-value" type="number" value="80" class="w-full bg-gray-800 border border-gray-700 rounded-md p-2 mt-1">
+                        </div>
+                        <button id="create-alert-btn" class="w-full btn-primary py-2 px-4 rounded-md">Create Alert</button>
+                    </div>
+                </div>
+                <div class="card p-6 rounded-xl">
+                    <h3 class="text-lg font-semibold text-white mb-4">Active Alerts</h3>
+                    <div id="active-alerts-container" class="space-y-3 max-h-96 overflow-y-auto">
+                        <p class="text-gray-500">No active alerts.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Global State & Config ---
+            const canvas = document.getElementById('spectrum-canvas');
+            const ctx = canvas.getContext('2d');
+            const tooltip = document.getElementById('tooltip');
+            let animationFrameId;
+            let narratives = [];
+            const narrativeNames = [
+                "AI Drug Discovery", "Geopolitical Risk", "Next-Gen Nuclear", "DePIN", 
+                "Quantum Security", "Lab-Grown Materials", "EV Market Saturation", 
+                "GLP-1 Impact", "Space Economy", "Longevity Tech"
+            ];
+            const keyDriversMock = ["New Patent Filed", "Govt. Funding", "Breakthrough Paper", "Major Conference", "Social Media Trend"];
+            const entitiesMock = ["NVDA", "GOOG", "PFE", "TSLA", "MSFT", "LLY"];
+            let activeAlerts = [];
+
+            // --- Page Navigation ---
+            const navLinks = document.querySelectorAll('.nav-link');
+            const pages = document.querySelectorAll('.page');
+
+            function navigateTo(hash) {
+                navLinks.forEach(link => link.classList.toggle('active', link.hash === hash));
+                pages.forEach(page => page.classList.toggle('active', `#${page.id}` === hash));
+            }
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    window.location.hash = e.currentTarget.hash;
+                });
+            });
+
+            window.addEventListener('hashchange', () => navigateTo(window.location.hash || '#dashboard'));
+            navigateTo(window.location.hash || '#dashboard');
+
+            // --- Data Initialization ---
+            function initNarratives() {
+                narratives = narrativeNames.map((name, i) => ({
+                    id: i,
+                    name: name,
+                    frequency: 0.1 + Math.random() * 0.8,
+                    amplitude: 0.2 + Math.random() * 0.7,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: 0.01 + Math.random() * 0.02,
+                    width: 0.05 + Math.random() * 0.1,
+                    color: `hsl(${40 + Math.random() * 20}, 100%, 50%)`, // Amber hues
+                    sentiment: (Math.random() * 2 - 1),
+                    change: (Math.random() * 40 - 20)
+                }));
+                populateAll();
+            }
+
+            function populateAll() {
+                populateDashboardCards();
+                populateExplorerList();
+                populateSelects();
+                renderActiveAlerts();
+            }
+
+            // --- Dashboard Population & Logic ---
+            const zoomSlider = document.getElementById('zoom-slider');
+            const zoomLabel = document.getElementById('zoom-label');
+            const zoomLevels = ["1 Day", "1 Week", "1 Month", "3 Months", "6 Months", "1 Year", "2 Years"];
+            
+            zoomSlider.addEventListener('input', () => {
+                const level = Math.floor(zoomSlider.value / (101 / zoomLevels.length));
+                zoomLabel.textContent = zoomLevels[level];
+            });
+
+            function populateDashboardCards() {
+                const moversContainer = document.getElementById('market-movers-container');
+                const emergingContainer = document.getElementById('emerging-signals-container');
+                
+                if (!moversContainer || !emergingContainer) return;
+
+                moversContainer.innerHTML = '';
+                emergingContainer.innerHTML = '';
+
+                const sortedByChange = [...narratives].sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
+                sortedByChange.slice(0, 4).forEach(n => {
+                    const changeColor = n.change > 0 ? 'text-green-400' : 'text-red-400';
+                    const icon = n.change > 0 ? 'fa-arrow-up' : 'fa-arrow-down';
+                    moversContainer.innerHTML += `<div class="flex justify-between items-center"><p>${n.name}</p><p class="font-mono ${changeColor}"><i class="fas ${icon} fa-xs"></i> ${n.change.toFixed(1)}%</p></div>`;
+                });
+
+                const sortedByStrength = [...narratives].sort((a, b) => a.amplitude - b.amplitude);
+                sortedByStrength.filter(n => n.amplitude < 0.4).slice(0, 3).forEach(n => {
+                    emergingContainer.innerHTML += `<div class="flex justify-between items-center"><p>${n.name}</p><p class="font-mono text-blue-400">LOW SIGNAL</p></div>`;
+                });
+            }
+
+            // --- Explorer & Select Population ---
+            let signalChart;
+            function populateSelects() {
+                const selects = document.querySelectorAll('select');
+                selects.forEach(select => {
+                    if (select.id === 'alert-condition') return; // Skip condition dropdown
+                    select.innerHTML = '';
+                    narratives.forEach(n => {
+                        select.innerHTML += `<option value="${n.id}">${n.name}</option>`;
+                    });
+                });
+            }
+            
+            function populateExplorerList() {
+                const list = document.getElementById('narrative-list');
+                list.innerHTML = '';
+                narratives.forEach(n => {
+                    const li = document.createElement('li');
+                    li.className = 'p-2 rounded-md hover:bg-gray-800 cursor-pointer';
+                    li.textContent = n.name;
+                    li.dataset.id = n.id;
+                    li.addEventListener('click', () => displayExplorerDetails(n.id));
+                    list.appendChild(li);
+                });
+            }
+
+            function displayExplorerDetails(id) {
+                const narrative = narratives.find(n => n.id == id);
+                if (!narrative) return;
+
+                document.getElementById('explorer-title').textContent = narrative.name;
+                document.getElementById('explorer-content').classList.remove('hidden');
+
+                const chartCtx = document.getElementById('signal-chart').getContext('2d');
+                if (signalChart) signalChart.destroy();
+                const data = Array.from({length: 30}, () => Math.random() * 70 + 20);
+                data[29] = narrative.amplitude * 100;
+                
+                signalChart = new Chart(chartCtx, {
+                    type: 'line',
+                    data: { labels: Array.from({length: 30}, (_, i) => `D-${29-i}`), datasets: [{
+                        data, borderColor: 'var(--accent)', backgroundColor: 'var(--accent-glow)', fill: true, tension: 0.4
+                    }]},
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }}, scales: { x: { ticks: { color: 'var(--text-secondary)' }}, y: { ticks: { color: 'var(--text-secondary)' }} }}
+                });
+
+                const driversUl = document.getElementById('key-drivers');
+                driversUl.innerHTML = '';
+                [...keyDriversMock].sort(() => 0.5 - Math.random()).slice(0, 3).forEach(d => {
+                    driversUl.innerHTML += `<li><i class="fas fa-link text-xs text-gray-500 mr-2"></i>${d}</li>`;
+                });
+
+                const entitiesDiv = document.getElementById('related-entities');
+                entitiesDiv.innerHTML = '';
+                [...entitiesMock].sort(() => 0.5 - Math.random()).slice(0, 4).forEach(e => {
+                    entitiesDiv.innerHTML += `<span class="bg-gray-800 text-xs font-mono p-1 px-2 rounded">${e}</span>`;
+                });
+            }
+
+            // --- Alerts Page Logic ---
+            const createAlertBtn = document.getElementById('create-alert-btn');
+            const activeAlertsContainer = document.getElementById('active-alerts-container');
+
+            function renderActiveAlerts() {
+                if (activeAlerts.length === 0) {
+                    activeAlertsContainer.innerHTML = '<p class="text-gray-500">No active alerts.</p>';
+                    return;
+                }
+                activeAlertsContainer.innerHTML = '';
+                activeAlerts.forEach((alert, index) => {
+                    const narrative = narratives.find(n => n.id == alert.narrativeId);
+                    const alertDiv = document.createElement('div');
+                    alertDiv.className = 'flex justify-between items-center bg-gray-800 p-2 rounded-md';
+                    alertDiv.innerHTML = `
+                        <div>
+                            <p class="font-semibold">${narrative.name}</p>
+                            <p class="text-xs text-gray-400">If signal ${alert.condition} ${alert.value}</p>
+                        </div>
+                        <button data-index="${index}" class="text-red-500 hover:text-red-400">&times;</button>
+                    `;
+                    activeAlertsContainer.appendChild(alertDiv);
+                });
+            }
+
+            createAlertBtn.addEventListener('click', () => {
+                const narrativeId = document.getElementById('alert-narrative').value;
+                const condition = document.getElementById('alert-condition').value;
+                const value = document.getElementById('alert-value').value;
+                if (value) {
+                    activeAlerts.push({ narrativeId, condition, value });
+                    renderActiveAlerts();
+                }
+            });
+
+            activeAlertsContainer.addEventListener('click', (e) => {
+                if (e.target.tagName === 'BUTTON') {
+                    const index = e.target.dataset.index;
+                    activeAlerts.splice(index, 1);
+                    renderActiveAlerts();
+                }
+            });
+
+            // --- Spectrum Canvas Logic ---
+            function resizeCanvas() {
+                const container = canvas.parentElement;
+                canvas.width = container.clientWidth;
+                canvas.height = container.clientHeight;
+            }
+
+            function drawSpectrum() {
+                if (!ctx) return;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.strokeStyle = 'rgba(255, 184, 0, 0.1)';
+                ctx.lineWidth = 1;
+                for (let i = 0; i < 10; i++) {
+                    const y = (i / 10) * canvas.height;
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+                }
+
+                narratives.forEach(n => {
+                    ctx.beginPath();
+                    ctx.strokeStyle = n.color;
+                    ctx.lineWidth = 2;
+                    ctx.shadowColor = n.color;
+                    ctx.shadowBlur = 15;
+                    for (let x = 0; x < canvas.width; x++) {
+                        const normX = x / canvas.width; 
+                        const dist = Math.abs(normX - n.frequency);
+                        const influence = Math.exp(-((dist * dist) / (2 * n.width * n.width)));
+                        const y = canvas.height - (influence * n.amplitude * canvas.height * 0.8 + 0.05 * canvas.height);
+                        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                });
+                ctx.shadowBlur = 0;
+            }
+
+            function animate() {
+                narratives.forEach(n => {
+                    n.phase += n.speed;
+                    n.amplitude += Math.sin(n.phase) * 0.001;
+                    if (n.amplitude < 0.1) n.amplitude = 0.1;
+                    if (n.amplitude > 0.9) n.amplitude = 0.9;
+                });
+                drawSpectrum();
+                animationFrameId = requestAnimationFrame(animate);
+            }
+
+            canvas.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const normX = x / canvas.width;
+                let closest = null;
+                let minDistance = Infinity;
+
+                narratives.forEach(n => {
+                    const dist = Math.abs(normX - n.frequency);
+                    if (dist < minDistance && dist < n.width) {
+                        minDistance = dist;
+                        closest = n;
+                    }
+                });
+
+                if (closest) {
+                    tooltip.style.display = 'block';
+                    tooltip.style.left = `${e.clientX + 15}px`;
+                    tooltip.style.top = `${e.clientY}px`;
+                    tooltip.innerHTML = `<strong>${closest.name}</strong><br>SIGNAL: ${(closest.amplitude * 100).toFixed(1)}<br>SENTIMENT: ${closest.sentiment.toFixed(2)}`;
+                } else {
+                    tooltip.style.display = 'none';
+                }
+            });
+            canvas.addEventListener('mouseleave', () => tooltip.style.display = 'none');
+            
+            // --- Initial Setup ---
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+            initNarratives();
+            animate();
+        });
+    </script>
+</body>
+</html>
